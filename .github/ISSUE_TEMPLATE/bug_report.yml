@@ -1,5 +1,7 @@
 name: Bug report
 description: Report a bug or unexpected behavior.
+labels:
+  - kind/bug
 type: Bug
 body:
   - type: markdown
@@ -49,7 +51,7 @@ body:
     id: code_pointers
     attributes:
       label: Where in the code
-      description: List the files, functions or permalinks involved, if known.
+      description: List the files, functions or permalinks involved, if known. Maintainers may complete it.
       placeholder: e.g. src/exporter.py, `export_to_csv()`. Optional.
 
   - type: textarea

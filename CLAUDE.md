@@ -61,8 +61,10 @@ The Python workflows come in Poetry (`ci-python.yml`, `release-python.yml`) and 
 The forms mirror those of `PeopleForBikes/brokenspoke-analyzer`: keep their fields, ids, labels, order and required flags in step with it. The `pfb-issue` and `pfb-implement` skills of `PeopleForBikes/ai-toolkit` rely on them, since an issue's `###` headings are the forms' field labels. Unlike the model:
 
 - The text stays generic: no project-specific commands or tools.
-- The forms set `type:`, which needs the organization's Bug, Feature and Question issue types, but no `labels:`, since label names differ between repositories.
+- The help form sets no `type:`, since the organization has no Question issue type and GitHub silently ignores an unknown one.
 - There is no `config.yml`: as a default, `blank_issues_enabled: false` would disable blank issues in every repository that inherits the forms.
+
+The forms apply the organization's standard labels (`feedback/question`, `kind/bug`, `kind/feature`), which a repository must have for the label to be applied.
 
 ## Action pinning
 
