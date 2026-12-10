@@ -4,9 +4,9 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this repository is
 
-This is the PeopleForBikes organization-wide `.github` repository. It holds reusable GitHub Actions workflows, and `profile/README.md`, which is rendered on the organization's GitHub page. Community health files added here become the defaults for the organization's repositories.
+This is the PeopleForBikes organization-wide `.github` repository. It holds reusable GitHub Actions workflows, default issue forms, and `profile/README.md`, which is rendered on the organization's GitHub page. Community health files added here become the defaults for the organization's repositories.
 
-There is nothing to build, and no test suite, lint configuration or CI for this repository itself. The workflows can be checked locally with `uvx --from actionlint-py actionlint` and `uvx zizmor --offline .github/workflows`.
+There is nothing to build, and no test suite, lint configuration or CI for this repository itself. The workflows can be checked locally with `uvx --from actionlint-py actionlint` and `uvx zizmor --offline .github/workflows`, and the issue forms with `uvx check-jsonschema --builtin-schema vendor.github-issue-forms .github/ISSUE_TEMPLATE/*.yml`.
 
 ## Reusable workflows
 
@@ -53,6 +53,16 @@ The CI workflows and `lambda-deploy-rust` (`use-cache`) cache dependencies, the 
 ### Paired files
 
 The Python workflows come in Poetry (`ci-python.yml`, `release-python.yml`) and uv (`ci-python-uv.yml`, `release-python-uv.yml`) variants that are otherwise near duplicates. The setup steps are also repeated across jobs within a file, `ci-node.yml` included. When changing a shared step or bumping an action, apply it to every occurrence.
+
+## Default issue forms
+
+`.github/ISSUE_TEMPLATE/` holds the bug, feature and help forms used by every repository of the organization, private ones included, that has no `.github/ISSUE_TEMPLATE/` folder of its own. A repository with any file there, even a lone `config.yml` or an unrelated template, gets none of the defaults. Changes take effect in those repositories immediately on merge.
+
+The forms mirror those of `PeopleForBikes/brokenspoke-analyzer`: keep their fields, ids, labels, order and required flags in step with it. The `pfb-issue` and `pfb-implement` skills of `PeopleForBikes/ai-toolkit` rely on them, since an issue's `###` headings are the forms' field labels. Unlike the model:
+
+- The text stays generic: no project-specific commands or tools.
+- The forms set `type:`, which needs the organization's Bug, Feature and Question issue types, but no `labels:`, since label names differ between repositories.
+- There is no `config.yml`: as a default, `blank_issues_enabled: false` would disable blank issues in every repository that inherits the forms.
 
 ## Action pinning
 
