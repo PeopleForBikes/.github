@@ -64,7 +64,7 @@ The forms mirror those of `PeopleForBikes/brokenspoke-analyzer`: keep their fiel
 - The help form sets no `type:`, since the organization has no Question issue type and GitHub silently ignores an unknown one.
 - There is no `config.yml`: as a default, `blank_issues_enabled: false` would disable blank issues in every repository that inherits the forms.
 
-The forms apply the organization's standard labels (`feedback/question`, `kind/bug`, `kind/feature`), which a repository must have for the label to be applied.
+The forms apply the organization's standard labels (`feedback/question`, `kind/bug`, `kind/feature`). GitHub applies a label set by a default form only if it exists both in this repository and in the repository where the issue is filed. `.github/labels.yml`, a copy of brokenspoke-analyzer's, defines this repository's labels: apply it with `gh label-sync sync --file .github/labels.yml --force`, never with `--delete-unmanaged`, which would delete `github_actions` and strip it from Dependabot's pull requests.
 
 ## Action pinning
 
