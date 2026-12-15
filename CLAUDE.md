@@ -31,6 +31,7 @@ The workflows rely on these conventions, which are not declared as inputs:
 - **Node CI** (`ci-node`): npm or pnpm with an up-to-date lock file, and `lint` and `build` scripts in `package.json`, plus an optional `test`. With pnpm, the version comes from the `packageManager` field or from `pnpm-version`, never both. `artifact-path` uploads the build as the `site` artifact for the caller's own publishing job.
 - **Docs linting** (`lint-docs`): a justfile with `lint-md` and `lint-spellcheck` recipes.
 - **Lambda deployment** (`lambda-deploy-rust`): a committed `Cargo.lock`, and lambdas built with `cargo lambda` from `working-directory`. `stage` selects the concurrency group: callers must not add a group shared by several stages, or their deployments cancel each other. The region is an input because callers cannot use secrets in `with`.
+- **Pull request labels** (`check-labels`): a caller triggered by `pull_request` with the `opened`, `reopened`, `labeled`, `unlabeled`, `ready_for_review` and `synchronize` types; any other event fails, `pull_request_target` included. The labels come from the event payload, without checkout, token or secret. The rules are hardcoded and the same for every repository: no inputs. The check blocks a merge only once its job (`labels / labels` with the README's caller) is a required status check of the caller.
 - **Docker** (`docker-build-publish-ghcr`): despite its name, publishes to GHCR and/or AWS ECR, depending on `push-to-ghcr` and `push-to-ecr`. If neither is set, it builds without pushing. ECR publishing needs the `aws-region` input and the `github-role` secret (an AWS role ARN assumed through OIDC), and the ECR repository must have the same name as the GitHub repository. Images are built for amd64 and arm64, unless `platforms` says otherwise. `use-cache` stores layers in GHCR rather than the GitHub Actions cache, because callers run on tags and an Actions cache created on a tag is not visible to other tags. It is opt-in since cached `apt-get` or `git clone` layers are not refreshed.
 
 The spelling recipe is always named `lint-spellcheck`: do not make it configurable.
@@ -39,7 +40,7 @@ The spelling recipe is always named `lint-spellcheck`: do not make it configurab
 
 A called workflow cannot request more than its caller has: an excessive request fails the caller at startup, even for a job that would be skipped. Hence:
 
-- The CI workflows request `contents: read`.
+- The CI workflows and `check-labels` request `contents: read`.
 - The release workflows request `contents: write` for their deploy and release jobs, so callers must grant it.
 - `lambda-deploy-rust` requests `id-token: write` and `contents: read`, so callers must grant them.
 - The `docs-zola` deploy job and the Docker workflow inherit the caller's permissions. They need `contents: write` for the former, and `packages: write` (GHCR) or `id-token: write` (ECR) for the latter.
@@ -68,7 +69,7 @@ The forms apply the organization's standard labels (`feedback/question`, `kind/b
 
 ## Kodiak configuration
 
-`.github/.kodiak.toml` is the organization's default Kodiak configuration, and this repository's own. Kodiak falls back to it only for a repository with neither `.kodiak.toml` nor `.github/.kodiak.toml`, and only while Kodiak is installed on this repository; a repository's own file replaces it entirely, without merging. Changes take effect in those repositories immediately on merge. `merge.blocking_labels` matches label names exactly, so a label renamed in `.github/labels.yml` must be renamed here too. Use the current option names (`blocking_labels`, `blocking_title_regex`), not their `blacklist_*` aliases.
+`.github/.kodiak.toml` is the organization's default Kodiak configuration, and this repository's own. Kodiak falls back to it only for a repository with neither `.kodiak.toml` nor `.github/.kodiak.toml`, and only while Kodiak is installed on this repository; a repository's own file replaces it entirely, without merging. Changes take effect in those repositories immediately on merge. `merge.blocking_labels` matches label names exactly, so a label renamed in `.github/labels.yml` must be renamed here too, and in `check-labels.yml`. Use the current option names (`blocking_labels`, `blocking_title_regex`), not their `blacklist_*` aliases.
 
 ## Action pinning
 

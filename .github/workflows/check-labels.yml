@@ -1,0 +1,63 @@
+name: check-labels
+
+on:
+  workflow_call:
+
+# The labels come from the event payload: there is no checkout, no token use
+# and no secret, so the check is safe on pull requests from forks.
+permissions:
+  contents: read
+
+jobs:
+  labels:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the label combinations
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          if [[ "${EVENT_NAME}" != "pull_request" ]]; then
+            echo "::error title=Wrong event::check-labels runs on pull_request events, not ${EVENT_NAME}: call it from a workflow triggered by pull_request."
+            exit 1
+          fi
+
+          echo "Labels: ${LABELS}"
+
+          has() {
+            jq --exit-status --arg label "$1" 'any(.[]; . == $label)' <<<"${LABELS}" >/dev/null
+          }
+
+          failed=0
+          fail() {
+            echo "::error title=$1::$2"
+            failed=1
+          }
+
+          ai=0
+          if has "ai/assisted" || has "ai/authored"; then
+            ai=1
+          fi
+
+          if has "ai/assisted" && has "ai/authored"; then
+            fail "Exclusive AI labels" "ai/assisted and ai/authored exclude each other: remove the one that does not apply."
+          fi
+
+          if has "review/human" && ((ai == 0)); then
+            fail "Review label without an AI label" "review/human goes only on a pull request labeled ai/assisted or ai/authored: add the one that applies, or remove review/human."
+          fi
+
+          if ((ai == 1)) && ! has "review/human"; then
+            fail "Missing human review" "a pull request labeled ai/assisted or ai/authored needs a person's review: add review/human once a person reviewed every line the agent wrote."
+          fi
+
+          for label in "ai/needs-human" "status/do-not-merge"; do
+            if has "${label}"; then
+              fail "Blocking label" "${label} blocks the merge: remove it once the pull request may be merged."
+            fi
+          done
+
+          if ((failed == 0)); then
+            echo "The labels follow the rules."
+          fi
+          exit "${failed}"
