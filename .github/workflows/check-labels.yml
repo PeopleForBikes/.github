@@ -26,42 +26,52 @@ jobs:
           readonly ASSISTED="ai/assisted"
           readonly AUTHORED="ai/authored"
           readonly REVIEW_HUMAN="review/human"
-          readonly BLOCKING=("ai/needs-human" "status/do-not-merge")
+          readonly NEEDS_HUMAN="ai/needs-human"
+          readonly DO_NOT_MERGE="status/do-not-merge"
 
           echo "Labels: ${LABELS}"
 
+          # Prints 1 if the pull request has the label, 0 otherwise.
           has() {
-            jq --exit-status --arg label "$1" 'any(.[]; . == $label)' <<<"${LABELS}" >/dev/null
+            jq --arg label "$1" 'if any(.[]; . == $label) then 1 else 0 end' <<<"${LABELS}"
           }
 
+          # The rule conditions name these flags in strings, where shellcheck
+          # does not see them.
+          # shellcheck disable=SC2034
+          {
+            assisted=$(has "${ASSISTED}")
+            authored=$(has "${AUTHORED}")
+            review_human=$(has "${REVIEW_HUMAN}")
+            needs_human=$(has "${NEEDS_HUMAN}")
+            do_not_merge=$(has "${DO_NOT_MERGE}")
+          }
+
+          # Fails the check with an error titled $2 saying $3 when the
+          # arithmetic condition $1, written with the variables above, is true.
           failed=0
-          fail() {
-            echo "::error title=$1::$2"
-            failed=1
+          rule() {
+            if (($1)); then
+              echo "::error title=$2::$3"
+              failed=1
+            fi
           }
 
-          ai=0
-          if has "${ASSISTED}" || has "${AUTHORED}"; then
-            ai=1
-          fi
-
-          if has "${ASSISTED}" && has "${AUTHORED}"; then
-            fail "Exclusive AI labels" "${ASSISTED} and ${AUTHORED} exclude each other: remove the one that does not apply."
-          fi
-
-          if has "${REVIEW_HUMAN}" && ((ai == 0)); then
-            fail "Review label without an AI label" "${REVIEW_HUMAN} goes only on a pull request labeled ${ASSISTED} or ${AUTHORED}: add the one that applies, or remove ${REVIEW_HUMAN}."
-          fi
-
-          if ((ai == 1)) && ! has "${REVIEW_HUMAN}"; then
-            fail "Missing human review" "a pull request labeled ${ASSISTED} or ${AUTHORED} needs a person's review: add ${REVIEW_HUMAN} once a person reviewed every line the agent wrote."
-          fi
-
-          for label in "${BLOCKING[@]}"; do
-            if has "${label}"; then
-              fail "Blocking label" "${label} blocks the merge: remove it once the pull request may be merged."
-            fi
-          done
+          rule "assisted && authored" \
+            "Exclusive AI labels" \
+            "${ASSISTED} and ${AUTHORED} exclude each other: remove the one that does not apply."
+          rule "review_human && !(assisted || authored)" \
+            "Review label without an AI label" \
+            "${REVIEW_HUMAN} goes only on a pull request labeled ${ASSISTED} or ${AUTHORED}: add the one that applies, or remove ${REVIEW_HUMAN}."
+          rule "(assisted || authored) && !review_human" \
+            "Missing human review" \
+            "a pull request labeled ${ASSISTED} or ${AUTHORED} needs a person's review: add ${REVIEW_HUMAN} once a person reviewed every line the agent wrote."
+          rule "needs_human" \
+            "Blocking label" \
+            "${NEEDS_HUMAN} blocks the merge: remove it once the pull request may be merged."
+          rule "do_not_merge" \
+            "Blocking label" \
+            "${DO_NOT_MERGE} blocks the merge: remove it once the pull request may be merged."
 
           if ((failed == 0)); then
             echo "The labels follow the rules."
