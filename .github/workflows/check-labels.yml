@@ -22,6 +22,12 @@ jobs:
             exit 1
           fi
 
+          # The label names, as .github/labels.yml defines them.
+          readonly ASSISTED="ai/assisted"
+          readonly AUTHORED="ai/authored"
+          readonly REVIEW_HUMAN="review/human"
+          readonly BLOCKING=("ai/needs-human" "status/do-not-merge")
+
           echo "Labels: ${LABELS}"
 
           has() {
@@ -35,23 +41,23 @@ jobs:
           }
 
           ai=0
-          if has "ai/assisted" || has "ai/authored"; then
+          if has "${ASSISTED}" || has "${AUTHORED}"; then
             ai=1
           fi
 
-          if has "ai/assisted" && has "ai/authored"; then
-            fail "Exclusive AI labels" "ai/assisted and ai/authored exclude each other: remove the one that does not apply."
+          if has "${ASSISTED}" && has "${AUTHORED}"; then
+            fail "Exclusive AI labels" "${ASSISTED} and ${AUTHORED} exclude each other: remove the one that does not apply."
           fi
 
-          if has "review/human" && ((ai == 0)); then
-            fail "Review label without an AI label" "review/human goes only on a pull request labeled ai/assisted or ai/authored: add the one that applies, or remove review/human."
+          if has "${REVIEW_HUMAN}" && ((ai == 0)); then
+            fail "Review label without an AI label" "${REVIEW_HUMAN} goes only on a pull request labeled ${ASSISTED} or ${AUTHORED}: add the one that applies, or remove ${REVIEW_HUMAN}."
           fi
 
-          if ((ai == 1)) && ! has "review/human"; then
-            fail "Missing human review" "a pull request labeled ai/assisted or ai/authored needs a person's review: add review/human once a person reviewed every line the agent wrote."
+          if ((ai == 1)) && ! has "${REVIEW_HUMAN}"; then
+            fail "Missing human review" "a pull request labeled ${ASSISTED} or ${AUTHORED} needs a person's review: add ${REVIEW_HUMAN} once a person reviewed every line the agent wrote."
           fi
 
-          for label in "ai/needs-human" "status/do-not-merge"; do
+          for label in "${BLOCKING[@]}"; do
             if has "${label}"; then
               fail "Blocking label" "${label} blocks the merge: remove it once the pull request may be merged."
             fi
