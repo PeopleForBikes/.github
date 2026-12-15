@@ -22,64 +22,66 @@ jobs:
         env:
           EVENT_NAME: ${{ github.event_name }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        shell: python
         run: |
-          if [[ "${EVENT_NAME}" != "pull_request" ]]; then
-            echo "::error title=Wrong event::check-labels runs on pull_request events, not ${EVENT_NAME}: call it from a workflow triggered by pull_request."
-            exit 1
-          fi
+          import json
+          import os
+          import sys
 
           # The label names, as .github/labels.yml defines them.
-          readonly ASSISTED="ai/assisted"
-          readonly AUTHORED="ai/authored"
-          readonly REVIEW_HUMAN="review/human"
-          readonly NEEDS_HUMAN="ai/needs-human"
-          readonly DO_NOT_MERGE="status/do-not-merge"
+          ASSISTED = "ai/assisted"
+          AUTHORED = "ai/authored"
+          REVIEW_HUMAN = "review/human"
+          NEEDS_HUMAN = "ai/needs-human"
+          DO_NOT_MERGE = "status/do-not-merge"
 
-          echo "Labels: ${LABELS}"
+          event_name = os.environ["EVENT_NAME"]
+          if event_name != "pull_request":
+              print(
+                  f"::error title=Wrong event::check-labels runs on pull_request events, not {event_name}: "
+                  "call it from a workflow triggered by pull_request."
+              )
+              sys.exit(1)
 
-          # Prints 1 if the pull request has the label, 0 otherwise.
-          has() {
-            jq --arg label "$1" 'if any(.[]; . == $label) then 1 else 0 end' <<<"${LABELS}"
-          }
+          labels = set(json.loads(os.environ["LABELS"]))
+          print(f"Labels: {sorted(labels)}")
+          ai = bool(labels & {ASSISTED, AUTHORED})
 
-          # The rule conditions name these flags in strings, where shellcheck
-          # does not see them.
-          # shellcheck disable=SC2034
-          {
-            assisted=$(has "${ASSISTED}")
-            authored=$(has "${AUTHORED}")
-            review_human=$(has "${REVIEW_HUMAN}")
-            needs_human=$(has "${NEEDS_HUMAN}")
-            do_not_merge=$(has "${DO_NOT_MERGE}")
-          }
+          # Each rule: the condition that breaks it, the error title and the message.
+          rules = [
+              (
+                  {ASSISTED, AUTHORED} <= labels,
+                  "Exclusive AI labels",
+                  f"{ASSISTED} and {AUTHORED} exclude each other: remove the one that does not apply.",
+              ),
+              (
+                  REVIEW_HUMAN in labels and not ai,
+                  "Review label without an AI label",
+                  (
+                      f"{REVIEW_HUMAN} goes only on a pull request labeled {ASSISTED} or {AUTHORED}: "
+                      f"add the one that applies, or remove {REVIEW_HUMAN}."
+                  ),
+              ),
+              (
+                  ai and REVIEW_HUMAN not in labels,
+                  "Missing human review",
+                  (
+                      f"a pull request labeled {ASSISTED} or {AUTHORED} needs a person's review: "
+                      f"add {REVIEW_HUMAN} once a person reviewed every line the agent wrote."
+                  ),
+              ),
+          ] + [
+              (
+                  label in labels,
+                  "Blocking label",
+                  f"{label} blocks the merge: remove it once the pull request may be merged.",
+              )
+              for label in (NEEDS_HUMAN, DO_NOT_MERGE)
+          ]
 
-          # Fails the check with an error titled $2 saying $3 when the
-          # arithmetic condition $1, written with the variables above, is true.
-          failed=0
-          rule() {
-            if (($1)); then
-              echo "::error title=$2::$3"
-              failed=1
-            fi
-          }
-
-          rule "assisted && authored" \
-            "Exclusive AI labels" \
-            "${ASSISTED} and ${AUTHORED} exclude each other: remove the one that does not apply."
-          rule "review_human && !(assisted || authored)" \
-            "Review label without an AI label" \
-            "${REVIEW_HUMAN} goes only on a pull request labeled ${ASSISTED} or ${AUTHORED}: add the one that applies, or remove ${REVIEW_HUMAN}."
-          rule "(assisted || authored) && !review_human" \
-            "Missing human review" \
-            "a pull request labeled ${ASSISTED} or ${AUTHORED} needs a person's review: add ${REVIEW_HUMAN} once a person reviewed every line the agent wrote."
-          rule "needs_human" \
-            "Blocking label" \
-            "${NEEDS_HUMAN} blocks the merge: remove it once the pull request may be merged."
-          rule "do_not_merge" \
-            "Blocking label" \
-            "${DO_NOT_MERGE} blocks the merge: remove it once the pull request may be merged."
-
-          if ((failed == 0)); then
-            echo "The labels follow the rules."
-          fi
-          exit "${failed}"
+          broken = [(title, message) for condition, title, message in rules if condition]
+          for title, message in broken:
+              print(f"::error title={title}::{message}")
+          if not broken:
+              print("The labels follow the rules.")
+          sys.exit(1 if broken else 0)
