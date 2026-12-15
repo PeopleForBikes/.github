@@ -66,6 +66,10 @@ The forms mirror those of `PeopleForBikes/brokenspoke-analyzer`: keep their fiel
 
 The forms apply the organization's standard labels (`feedback/question`, `kind/bug`, `kind/feature`). GitHub applies a label set by a default form only if it exists both in this repository and in the repository where the issue is filed. `.github/labels.yml` defines the organization's labels and is the only place to define them: a new label, including one Dependabot creates (in the "Bots" section), is added there first. Repositories sync it with `gh label-sync sync --file .github/labels.yml --force [--delete-unmanaged]`, as the README explains; `--delete-unmanaged` deletes every label the file does not define, which is intended.
 
+## Kodiak configuration
+
+`.github/.kodiak.toml` is the organization's default Kodiak configuration, and this repository's own. Kodiak falls back to it only for a repository with neither `.kodiak.toml` nor `.github/.kodiak.toml`, and only while Kodiak is installed on this repository; a repository's own file replaces it entirely, without merging. Changes take effect in those repositories immediately on merge. `merge.blocking_labels` matches label names exactly, so a label renamed in `.github/labels.yml` must be renamed here too. Use the current option names (`blocking_labels`, `blocking_title_regex`), not their `blacklist_*` aliases.
+
 ## Action pinning
 
 Actions are pinned to a full commit SHA followed by a version comment:
