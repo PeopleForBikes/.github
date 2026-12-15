@@ -158,6 +158,8 @@ labels:
     # Left unprefixed on purpose: Dependabot auto-creates and applies a label
     # literally named "dependencies" by default. Renaming it would break that
     # integration unless Dependabot's config is also updated to match.
+    # Any other label Dependabot creates, such as an ecosystem label, goes in
+    # this section too, or gh label-sync --delete-unmanaged deletes it.
     - name: "dependencies"
       color: "#0366d6"
       description: "Pull requests that update a dependency file"

@@ -11,18 +11,19 @@ filed.
 
 ## Labels
 
-[labels.yml](.github/labels.yml) defines the organization's labels. Labels
-exist per repository: to create or update them in a repository, copy the file
-into its `.github` folder, then run from the repository's root:
+[labels.yml](.github/labels.yml) defines the organization's labels, and is the
+only place to define them: a new label is added to this file first, including
+any label Dependabot creates, such as an ecosystem label, which goes in the
+"Bots" section. Labels exist per repository: to create or update them in a
+repository, copy the file into its `.github` folder, then run from the
+repository's root:
 
 ```sh
 gh label-sync sync --file .github/labels.yml --force [--delete-unmanaged]
 ```
 
-Add `--delete-unmanaged` only on a new repository, to remove GitHub's default
-labels. It deletes every label the file does not define, and removes it from
-the issues and pull requests that carry it: on an existing repository, that
-can include labels created since, such as `github_actions`, which Dependabot
-applies to its pull requests.
+`--delete-unmanaged` deletes every label the file does not define, and removes
+it from the issues and pull requests that carry it. It is required on a new
+repository, to remove GitHub's default labels.
 
 [health files]: https://docs.github.com/en/communities/setting-up-your-project-for-healthy-contributions/creating-a-default-community-health-file#supported-file-types
