@@ -11,6 +11,12 @@ permissions:
 jobs:
   labels:
     runs-on: ubuntu-latest
+    # Quick label edits start several runs, which could finish out of order:
+    # keep only the run of the latest event. The run id stands in for the
+    # number on other events, which fail anyway, so they never cancel a run.
+    concurrency:
+      group: check-labels-${{ github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     steps:
       - name: Check the label combinations
         env:
