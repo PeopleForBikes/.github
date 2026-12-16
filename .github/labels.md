@@ -12,18 +12,27 @@ repository and in the repository where the issue is filed.
 ## Sync the labels to a repository
 
 Labels exist per repository: to create or update them in a repository, copy
-[labels.yml](labels.yml) into its `.github` folder, then run from the
-repository's root:
+[labels.yml](labels.yml) into its `.github` folder, then run one of these
+commands from the repository's root.
+
+On an existing repository, create and update the labels the file defines, and
+keep the others:
 
 ```sh
-gh label-sync sync --file .github/labels.yml --force [--delete-unmanaged]
+gh label-sync sync --file .github/labels.yml --force
 ```
 
-`--delete-unmanaged` deletes every label the file does not define, and removes
-it from the issues and pull requests that carry it. It is required on a new
-repository, to remove GitHub's default labels. On an existing repository, add
-it only once the maintainers are sure that no legacy label it would delete is
-still in use or will be needed again.
+On a new repository, also delete every label the file does not define, to
+remove GitHub's default labels:
+
+```sh
+gh label-sync sync --file .github/labels.yml --force --delete-unmanaged
+```
+
+`--delete-unmanaged` removes the deleted labels from the issues and pull
+requests that carry them. On an existing repository, use the second command only
+once the maintainers are sure that no legacy label it would delete is still in
+use or will be needed again.
 
 ## Labels with a behavior
 
