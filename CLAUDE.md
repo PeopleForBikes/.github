@@ -8,6 +8,16 @@ This is the PeopleForBikes organization-wide `.github` repository. It holds reus
 
 There is nothing to build, and no test suite, lint configuration or CI for this repository itself. The workflows can be checked locally with `uvx --from actionlint-py actionlint` and `uvx zizmor --offline .github/workflows`, and the issue forms with `uvx check-jsonschema --builtin-schema vendor.github-issue-forms .github/ISSUE_TEMPLATE/*.yml`.
 
+## User documentation
+
+The root `README.md` stays short: the repository's purpose, the default issue forms, and links to the documents below. Each document sits next to what it describes, is written for the people of the calling or syncing repositories, and must be updated in the same change as what it describes:
+
+- `.github/workflows/workflows.md`: every reusable workflow, with its inputs, secrets, the permissions its caller must grant, its caller contract and a caller example. A new workflow gets a section and a row in its table.
+- `.github/labels.md`: the labels, how to sync them, and the labels matched by name elsewhere.
+- `.github/kodiak.md`: the default Kodiak configuration.
+
+This file keeps the maintainer notes below, which overlap with these documents: a change to one usually needs the same change in the other.
+
 ## Reusable workflows
 
 Every file in `.github/workflows/` is triggered only by `workflow_call`: none of them run on pushes or PRs here. They execute in the context of the calling repository, so checkouts, `just` recipes and file paths all refer to the caller. Changes can only be exercised end to end from a calling repository that references the branch under test:
@@ -31,7 +41,7 @@ The workflows rely on these conventions, which are not declared as inputs:
 - **Node CI** (`ci-node`): npm or pnpm with an up-to-date lock file, and `lint` and `build` scripts in `package.json`, plus an optional `test`. With pnpm, the version comes from the `packageManager` field or from `pnpm-version`, never both. `artifact-path` uploads the build as the `site` artifact for the caller's own publishing job.
 - **Docs linting** (`lint-docs`): a justfile with `lint-md` and `lint-spellcheck` recipes.
 - **Lambda deployment** (`lambda-deploy-rust`): a committed `Cargo.lock`, and lambdas built with `cargo lambda` from `working-directory`. `stage` selects the concurrency group: callers must not add a group shared by several stages, or their deployments cancel each other. The region is an input because callers cannot use secrets in `with`.
-- **Pull request labels** (`check-labels`): a caller triggered by `pull_request` with the `opened`, `reopened`, `labeled`, `unlabeled`, `ready_for_review` and `synchronize` types; any other event fails, `pull_request_target` included. The labels come from the event payload, without checkout, token or secret, and a new run cancels the pull request's run in progress (concurrency group `check-labels-<number>`). The rules are hardcoded and the same for every repository: no inputs. The check blocks a merge only once its job (`labels / labels` with the README's caller) is a required status check of the caller.
+- **Pull request labels** (`check-labels`): a caller triggered by `pull_request` with the `opened`, `reopened`, `labeled`, `unlabeled`, `ready_for_review` and `synchronize` types; any other event fails, `pull_request_target` included. The labels come from the event payload, without checkout, token or secret, and a new run cancels the pull request's run in progress (concurrency group `check-labels-<number>`). The rules are hardcoded and the same for every repository: no inputs. The check blocks a merge only once its job (`labels / labels` with the caller of `workflows.md`) is a required status check of the caller.
 - **Docker** (`docker-build-publish-ghcr`): despite its name, publishes to GHCR and/or AWS ECR, depending on `push-to-ghcr` and `push-to-ecr`. If neither is set, it builds without pushing. ECR publishing needs the `aws-region` input and the `github-role` secret (an AWS role ARN assumed through OIDC), and the ECR repository must have the same name as the GitHub repository. Images are built for amd64 and arm64, unless `platforms` says otherwise. `use-cache` stores layers in GHCR rather than the GitHub Actions cache, because callers run on tags and an Actions cache created on a tag is not visible to other tags. It is opt-in since cached `apt-get` or `git clone` layers are not refreshed.
 
 The spelling recipe is always named `lint-spellcheck`: do not make it configurable.
@@ -65,7 +75,7 @@ The forms mirror those of `PeopleForBikes/brokenspoke-analyzer`: keep their fiel
 - The help form sets no `type:`, since the organization has no Question issue type and GitHub silently ignores an unknown one.
 - There is no `config.yml`: as a default, `blank_issues_enabled: false` would disable blank issues in every repository that inherits the forms.
 
-The forms apply the organization's standard labels (`feedback/question`, `kind/bug`, `kind/feature`). GitHub applies a label set by a default form only if it exists both in this repository and in the repository where the issue is filed. `.github/labels.yml` defines the organization's labels and is the only place to define them: a new label, including one Dependabot creates (in the "Bots" section), is added there first. Repositories sync it with `gh label-sync sync --file .github/labels.yml --force [--delete-unmanaged]`, as the README explains; `--delete-unmanaged` deletes every label the file does not define, which is intended.
+The forms apply the organization's standard labels (`feedback/question`, `kind/bug`, `kind/feature`). GitHub applies a label set by a default form only if it exists both in this repository and in the repository where the issue is filed. `.github/labels.yml` defines the organization's labels and is the only place to define them: a new label, including one Dependabot creates (in the "Bots" section), is added there first. Repositories sync it with `gh label-sync sync --file .github/labels.yml --force [--delete-unmanaged]`, as `.github/labels.md` explains; `--delete-unmanaged` deletes every label the file does not define, which is intended.
 
 ## Kodiak configuration
 
