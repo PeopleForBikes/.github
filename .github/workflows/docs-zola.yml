@@ -40,7 +40,7 @@ jobs:
         with:
           persist-credentials: false
       - name: build
-        uses: shalzz/zola-deploy-action@06dffc1b49e4f61b31dcf3a6c824194a78216632 # v0.23.1
+        uses: shalzz/zola-deploy-action@67789514e71b810b2d6a1ec9c19a7f76fc51d670 # master, Zola 0.23.6
         env:
           BUILD_DIR: ${{ inputs.build-dir }}
           BUILD_ONLY: true
